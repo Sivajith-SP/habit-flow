@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habitflow/app/theme/app_flow_tokens.dart';
+import 'package:habitflow/views/statistics/widgets/milestones_card.dart';
 import 'package:habitflow/views/statistics/widgets/monthly_progress_card.dart';
 import 'package:habitflow/views/statistics/widgets/statistics_overview_card.dart';
 import 'package:habitflow/views/statistics/widgets/streak_card.dart';
+import 'package:habitflow/views/statistics/widgets/weekly_progress_card.dart';
 
 Widget _buildTestWrapper({
   required Widget child,
@@ -138,6 +140,58 @@ void main() {
       expect(find.text('75%'), findsNWidgets(2));
       expect(find.text("Today's Rate"), findsOneWidget);
       expect(find.text('Done Today'), findsOneWidget);
+    });
+
+    testWidgets('MilestonesCard renders 3 milestone tiers matching reference mockup',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _buildTestWrapper(
+          child: const MilestonesCard(currentStreak: 5),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Milestones'), findsOneWidget);
+      expect(find.text('Streak & consistency levels'), findsOneWidget);
+      // Streak 5: 3-day and 5-day are completed, 7-day is active
+      expect(find.text('Getting Started'), findsOneWidget);
+      expect(find.text('3-day streak'), findsOneWidget);
+      expect(find.text('Building Momentum'), findsOneWidget);
+      expect(find.text('5-day streak'), findsOneWidget);
+      expect(find.text('On a Roll'), findsOneWidget);
+      expect(find.text('7-day streak · 2 days to go'), findsOneWidget);
+    });
+
+    testWidgets('WeeklyProgressCard renders wave line chart without overflow',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _buildTestWrapper(
+          screenSize: const Size(320, 700),
+          child: const WeeklyProgressCard(
+            weeklyProgress: [true, true, false, true, true, false, false],
+            dailyCompletions: [4, 3, 2, 4, 3, 0, 0],
+            dailyTotals: [4, 4, 4, 4, 4, 4, 4],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Weekly activity'), findsOneWidget);
+      expect(find.text('Completion trend, Mon–Sun'), findsOneWidget);
+      // All day labels present
+      expect(find.text('M'), findsOneWidget);
+      expect(find.text('W'), findsOneWidget);
+      expect(find.text('F'), findsOneWidget);
     });
   });
 }

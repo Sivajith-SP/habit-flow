@@ -182,30 +182,29 @@ class CompletionRepositoryImpl implements CompletionRepository {
       );
     }
 
-    final earliestDate = activeHabits
-        .map((h) => DateTime(h.createdAt.year, h.createdAt.month, h.createdAt.day))
-        .reduce((a, b) => a.isBefore(b) ? a : b);
-
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
-    int streak = 0;
-
-    // Check today:
+    // 1. Check today's scheduled habits:
     final scheduledToday =
         activeHabits.where((h) => h.isScheduledOn(today)).toList();
-    if (scheduledToday.isNotEmpty) {
-      final todayCompleted =
-          scheduledToday.any((h) => isHabitCompleted(h.id, today));
-      if (todayCompleted) {
-        streak++;
-      }
+    final bool todayDone;
+    if (scheduledToday.isEmpty) {
+      todayDone = false;
+    } else {
+      // Day counts as completed when all scheduled habits on that day are done
+      todayDone = scheduledToday.every((h) => isHabitCompleted(h.id, today));
     }
 
-    // Traverse previous days backwards from yesterday:
-    DateTime checkDay = today.subtract(const Duration(days: 1));
+    int streak = 0;
+    if (todayDone) {
+      streak++;
+    }
 
-    while (!checkDay.isBefore(earliestDate)) {
+    // 2. Traverse previous days backwards from yesterday:
+    DateTime checkDay = DateTime(today.year, today.month, today.day - 1);
+
+    for (int i = 0; i < 365; i++) {
       final scheduledOnDay = activeHabits.where((h) {
         final createdDay =
             DateTime(h.createdAt.year, h.createdAt.month, h.createdAt.day);
@@ -213,19 +212,32 @@ class CompletionRepositoryImpl implements CompletionRepository {
       }).toList();
 
       if (scheduledOnDay.isEmpty) {
-        // Unscheduled day: unscheduled days must not break the streak.
-        checkDay = checkDay.subtract(const Duration(days: 1));
+        // Unscheduled day: check if any habit existed on/before this day
+        final anyHabitExisted = activeHabits.any((h) {
+          final createdDay =
+              DateTime(h.createdAt.year, h.createdAt.month, h.createdAt.day);
+          return !checkDay.isBefore(createdDay);
+        });
+
+        if (!anyHabitExisted) {
+          // Reached before habits were created; streak ends cleanly
+          break;
+        }
+
+        // Unscheduled day does not break active streak
+        checkDay = DateTime(checkDay.year, checkDay.month, checkDay.day - 1);
         continue;
       }
 
-      final completed =
-          scheduledOnDay.any((h) => isHabitCompleted(h.id, checkDay));
+      // Check if all scheduled habits on this day were completed
+      final dayCompleted =
+          scheduledOnDay.every((h) => isHabitCompleted(h.id, checkDay));
 
-      if (completed) {
+      if (dayCompleted) {
         streak++;
-        checkDay = checkDay.subtract(const Duration(days: 1));
+        checkDay = DateTime(checkDay.year, checkDay.month, checkDay.day - 1);
       } else {
-        // Scheduled day was missed; streak breaks.
+        // Scheduled day was missed; streak breaks
         break;
       }
     }

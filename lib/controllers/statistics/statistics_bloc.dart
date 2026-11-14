@@ -25,6 +25,10 @@ class StatisticsBloc extends Bloc<StatisticsEvent, StatisticsState> {
 
       final weeklyProgress = await _completionRepository
           .getCurrentWeekProgress();
+      final dailyCompletions = await _completionRepository
+          .getCurrentWeekDailyCompletions();
+      final dailyTotals = await _completionRepository
+          .getCurrentWeekDailyTotals();
 
       final habits = await _habitRepository.getHabits();
 
@@ -59,6 +63,8 @@ class StatisticsBloc extends Bloc<StatisticsEvent, StatisticsState> {
         StatisticsLoaded(
           currentStreak: currentStreak,
           weeklyProgress: weeklyProgress,
+          dailyCompletions: dailyCompletions,
+          dailyTotals: dailyTotals,
           completedToday: completedToday,
           totalHabits: scheduledToday,
           monthlyCompleted: monthlyCompleted,

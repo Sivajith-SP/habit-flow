@@ -4,13 +4,23 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../app/theme/app_flow_tokens.dart';
 
-/// Weekly activity card — reference-image redesign.
-/// White surface card, pill-shaped bars (fully rounded), completed bars in
-/// pink/magenta, today highlighted in accent purple, inactive bars grey.
+/// Weekly activity card — redesigned with a smooth curved wave chart matching
+/// the reference mockup:
+/// - Title "Weekly activity", subtitle "Completion trend, Mon–Sun".
+/// - Smooth cubic wave line with soft purple gradient area fill.
+/// - Hollow circular data points with a solid purple dot highlighting today.
+/// - Bottom X-axis day indicators (M, T, W, T, F, S, S) with today highlighted.
 class WeeklyProgressCard extends StatelessWidget {
   final List<bool> weeklyProgress;
+  final List<int> dailyCompletions;
+  final List<int> dailyTotals;
 
-  const WeeklyProgressCard({super.key, required this.weeklyProgress});
+  const WeeklyProgressCard({
+    super.key,
+    required this.weeklyProgress,
+    this.dailyCompletions = const [],
+    this.dailyTotals = const [],
+  });
 
   static const _dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -19,16 +29,29 @@ class WeeklyProgressCard extends StatelessWidget {
     final tokens = context.flowTokens;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // today's weekday index: Monday=0 … Sunday=6
+    // Today's weekday index: Monday=0 … Sunday=6
     final todayIdx = DateTime.now().weekday - 1;
 
-    // Colours matching the reference image
-    final completedColor = tokens.tilePinkIcon; // pink/magenta
-    final todayColor = tokens.accent;           // accent purple
-    final inactiveColor = tokens.field;         // light grey
+    // Calculate normalized data points for 7 days
+    final spots = List.generate(7, (i) {
+      double ratio = 0.0;
+      if (dailyTotals.length > i && dailyTotals[i] > 0) {
+        ratio = (dailyCompletions.length > i ? dailyCompletions[i] : 0) /
+            dailyTotals[i];
+      } else if (weeklyProgress.length > i) {
+        ratio = weeklyProgress[i] ? 1.0 : 0.0;
+      }
+      ratio = ratio.clamp(0.0, 1.0);
+
+      // Map 0.0..1.0 to 0.06..0.94 so dots and curve curves have breathing room
+      final y = 0.06 + (ratio * 0.88);
+      return FlSpot(i.toDouble(), y);
+    });
+
+    final lineColor = tokens.accent;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 16.h),
       decoration: BoxDecoration(
         color: tokens.surface,
         borderRadius: BorderRadius.circular(24.r),
@@ -38,7 +61,7 @@ class WeeklyProgressCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
+          // ── Header ───────────────────────────────────────────────
           Text(
             'Weekly activity',
             style: AppUrbanist.body(
@@ -49,67 +72,23 @@ class WeeklyProgressCard extends StatelessWidget {
           ),
           SizedBox(height: 2.h),
           Text(
-            'Your completion this week',
+            'Completion trend, Mon–Sun',
             style: AppUrbanist.body(color: tokens.mutedText, fontSize: 13),
           ),
-          SizedBox(height: 20.h),
+          SizedBox(height: 22.h),
 
-          // Bar chart
+          // ── Wave Line Chart ───────────────────────────────────────
           SizedBox(
-            height: 160.h,
-            child: BarChart(
-              BarChartData(
-                alignment: BarChartAlignment.spaceAround,
-                maxY: 1.0,
-                minY: 0,
-                barGroups: List.generate(
-                  _dayLabels.length,
-                  (i) {
-                    final isCompleted =
-                        i < weeklyProgress.length && weeklyProgress[i];
-                    final isToday = i == todayIdx;
-
-                    // The front rod is always full height (1.0) with the grey
-                    // pill as the background. For completed/today days the
-                    // coloured fill stacks on top via a rod stack, simulating
-                    // the "water in a glass" look.
-                    Color fillColor;
-                    double fillLevel;
-                    if (isCompleted) {
-                      fillColor = completedColor;
-                      fillLevel = 1.0;
-                    } else if (isToday) {
-                      fillColor = todayColor;
-                      fillLevel = 1.0;
-                    } else {
-                      // No fill — transparent front rod, grey bg shows
-                      fillColor = Colors.transparent;
-                      fillLevel = 1.0;
-                    }
-
-                    return BarChartGroupData(
-                      x: i,
-                      barRods: [
-                        BarChartRodData(
-                          // Front rod = colored fill (or transparent)
-                          toY: fillLevel,
-                          color: fillColor,
-                          width: 26.w,
-                          borderRadius: BorderRadius.circular(13.r),
-                          // Background rod = always full-height grey pill
-                          backDrawRodData: BackgroundBarChartRodData(
-                            show: true,
-                            toY: 1.0,
-                            color: inactiveColor,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
+            height: 155.h,
+            child: LineChart(
+              LineChartData(
+                minX: 0,
+                maxX: 6,
+                minY: 0.0,
+                maxY: 1.06,
                 gridData: const FlGridData(show: false),
                 borderData: FlBorderData(show: false),
-                barTouchData: BarTouchData(enabled: false),
+                lineTouchData: const LineTouchData(enabled: false),
                 titlesData: FlTitlesData(
                   leftTitles: const AxisTitles(
                     sideTitles: SideTitles(showTitles: false),
@@ -117,42 +96,14 @@ class WeeklyProgressCard extends StatelessWidget {
                   rightTitles: const AxisTitles(
                     sideTitles: SideTitles(showTitles: false),
                   ),
-                  topTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 24.h,
-                      getTitlesWidget: (value, meta) {
-                        final i = value.toInt();
-                        if (i < 0 || i >= _dayLabels.length) {
-                          return const SizedBox.shrink();
-                        }
-                        final isCompleted =
-                            i < weeklyProgress.length && weeklyProgress[i];
-                        final isToday = i == todayIdx;
-                        // Show "1" above completed or today bars like in ref
-                        if (isCompleted || isToday) {
-                          return Padding(
-                            padding: EdgeInsets.only(bottom: 4.h),
-                            child: Text(
-                              '1',
-                              style: AppUrbanist.body(
-                                color: isCompleted
-                                    ? completedColor
-                                    : tokens.accent,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          );
-                        }
-                        return const SizedBox.shrink();
-                      },
-                    ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
                   ),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 28.h,
+                      reservedSize: 30.h,
+                      interval: 1,
                       getTitlesWidget: (value, meta) {
                         final i = value.toInt();
                         if (i < 0 || i >= _dayLabels.length) {
@@ -160,17 +111,17 @@ class WeeklyProgressCard extends StatelessWidget {
                         }
                         final isToday = i == todayIdx;
                         return Padding(
-                          padding: EdgeInsets.only(top: 6.h),
+                          padding: EdgeInsets.only(top: 8.h),
                           child: Text(
                             _dayLabels[i],
                             style: AppUrbanist.body(
                               color: isToday
                                   ? tokens.accent
                                   : tokens.mutedText,
-                              fontSize: 12,
+                              fontSize: 13,
                               fontWeight: isToday
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
                             ),
                           ),
                         );
@@ -178,6 +129,48 @@ class WeeklyProgressCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                lineBarsData: [
+                  LineChartBarData(
+                    spots: spots,
+                    isCurved: true,
+                    curveSmoothness: 0.35,
+                    color: lineColor,
+                    barWidth: 3.2,
+                    isStrokeCapRound: true,
+                    belowBarData: BarAreaData(
+                      show: true,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          lineColor.withValues(alpha: isDark ? 0.28 : 0.20),
+                          lineColor.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                    dotData: FlDotData(
+                      show: true,
+                      getDotPainter: (spot, percent, barData, index) {
+                        final isToday = index == todayIdx;
+                        if (isToday) {
+                          // Solid filled purple dot for today matching reference
+                          return FlDotCirclePainter(
+                            radius: 6.r,
+                            color: lineColor,
+                            strokeWidth: 0,
+                          );
+                        }
+                        // Hollow white circle with purple stroke for other days
+                        return FlDotCirclePainter(
+                          radius: 4.5.r,
+                          color: isDark ? tokens.surface : Colors.white,
+                          strokeColor: lineColor,
+                          strokeWidth: 2.4,
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
               duration: const Duration(milliseconds: 400),
               curve: Curves.easeOutCubic,

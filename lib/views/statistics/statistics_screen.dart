@@ -6,9 +6,9 @@ import '../../app/theme/app_flow_tokens.dart';
 import '../../controllers/statistics/statistics_bloc.dart';
 import '../../controllers/statistics/statistics_state.dart';
 import '../common/frosted_scroll_header.dart';
+import 'widgets/milestones_card.dart';
 import 'widgets/monthly_progress_card.dart';
 import 'widgets/statistics_overview_card.dart';
-import 'widgets/streak_card.dart';
 import 'widgets/weekly_progress_card.dart';
 
 class StatisticsScreen extends StatefulWidget {
@@ -195,13 +195,17 @@ class _StatisticsBody extends StatelessWidget {
 
         SizedBox(height: 14.h),
 
-        // 3. Weekly bar chart
-        WeeklyProgressCard(weeklyProgress: state.weeklyProgress),
+        // 3. Weekly wave line chart
+        WeeklyProgressCard(
+          weeklyProgress: state.weeklyProgress,
+          dailyCompletions: state.dailyCompletions,
+          dailyTotals: state.dailyTotals,
+        ),
 
         SizedBox(height: 14.h),
 
-        // 4. Streak banner
-        StreakCard(currentStreak: state.currentStreak),
+        // 4. Milestones card (Replaced single streak banner)
+        MilestonesCard(currentStreak: state.currentStreak),
       ],
     );
   }
@@ -266,12 +270,12 @@ class _LoadingSkeleton extends StatelessWidget {
           ),
         ),
         SizedBox(height: 14.h),
-        // Streak banner skeleton
+        // Milestones skeleton
         Container(
-          height: 80.h,
+          height: 260.h,
           decoration: BoxDecoration(
             color: tokens.field,
-            borderRadius: BorderRadius.circular(20.r),
+            borderRadius: BorderRadius.circular(24.r),
           ),
         ),
       ],
