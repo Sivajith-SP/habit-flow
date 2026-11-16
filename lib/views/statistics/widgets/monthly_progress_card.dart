@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../app/theme/app_flow_tokens.dart';
-import '../../dashboard/widgets/streak_pill.dart';
 
-/// Monthly consistency card — reference-image redesign.
-/// Lavender-tinted card, top-row label + streak pill, circular ring,
-/// insight text, and full-width linear progress bar.
+/// Monthly progress section matching the reference mockup:
+/// - Large bold purple percentage with inline "monthly progress" label.
+/// - Amber streak pill badge on the right with icon.
+/// - Informational line: "(i) X of Y habits completed this month".
+/// - Subtle hairline divider at the bottom.
 class MonthlyProgressCard extends StatelessWidget {
   final int monthlyCompleted;
   final int monthlyTotal;
@@ -23,134 +24,143 @@ class MonthlyProgressCard extends StatelessWidget {
       ? 0
       : ((monthlyCompleted / monthlyTotal) * 100).round();
 
-  String _headline() {
-    final p = _pct;
-    if (p == 0) return 'Just getting started';
-    if (p <= 40) return 'Building momentum';
-    if (p <= 70) return 'Great progress!';
-    if (p < 100) return 'Almost there! 🔥';
-    return 'Perfect month! 🏆';
-  }
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.flowTokens;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final cardBg = tokens.tileLavender;
-    final accentColor = tokens.tileLavenderIcon;
-    final ringBg = accentColor.withValues(alpha: isDark ? 0.18 : 0.14);
+    final streakText = currentStreak == 0
+        ? 'Start streak'
+        : '$currentStreak day streak';
 
-    final progressValue = monthlyTotal == 0
-        ? 0.0
-        : (monthlyCompleted / monthlyTotal).clamp(0.0, 1.0);
-
-    // Ring size: 80.w but cap at 88 logical px so narrow screens aren't dominated
-    final ringSize = (80.w).clamp(0.0, 88.0);
-
-    return Container(
-      padding: EdgeInsets.fromLTRB(18.w, 18.h, 18.w, 18.h),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(24.r),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ── Top row: label + streak badge ──────────────────────────
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Text(
-                  'Monthly progress',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppUrbanist.body(
-                    color: accentColor.withValues(alpha: 0.75),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ── Top row: percentage + label + streak pill ────────────────
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // Left: Big percentage + "monthly progress"
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Flexible(
+                    flex: 4,
+                    fit: FlexFit.loose,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.bottomLeft,
+                      child: Text(
+                        '$_pct%',
+                        style: AppUrbanist.body(
+                          color: tokens.accent,
+                          fontSize: 58.sp,
+                          fontWeight: FontWeight.w900,
+                        ).copyWith(height: 1.05),
+                      ),
+                    ),
                   ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    flex: 5,
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: 5.h),
+                      child: Text(
+                        'monthly progress',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppUrbanist.body(
+                          color: tokens.mutedText,
+                          fontSize: 15.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: 8.w),
+
+            // Right: Streak pill badge matching reference
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? tokens.tileButter.withValues(alpha: 0.16)
+                    : tokens.tileButter,
+                borderRadius: BorderRadius.circular(50.r),
+                border: isDark
+                    ? Border.all(
+                        color: tokens.tileButterIcon.withValues(alpha: 0.3),
+                        width: 1,
+                      )
+                    : null,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.local_fire_department_rounded,
+                    color: tokens.tileButterIcon,
+                    size: 14.sp,
+                  ),
+                  SizedBox(width: 4.w),
+                  Text(
+                    streakText,
+                    style: AppUrbanist.body(
+                      color: tokens.tileButterIcon,
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+
+        SizedBox(height: 10.h),
+
+        // ── Info line: "(i) X of Y habits completed this month" ──────
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.info_outline_rounded,
+              size: 15.sp,
+              color: tokens.mutedText,
+            ),
+            SizedBox(width: 6.w),
+            Expanded(
+              child: Text(
+                '$monthlyCompleted of $monthlyTotal habits completed this month',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppUrbanist.body(
+                  color: tokens.mutedText,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-              SizedBox(width: 8.w),
-              StreakPill(streak: currentStreak),
-            ],
-          ),
+            ),
+          ],
+        ),
 
-          SizedBox(height: 16.h),
+        SizedBox(height: 16.h),
 
-          // ── Ring + insight text ────────────────────────────────────
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Circular ring — size clamped so it doesn't dominate narrow screens
-              SizedBox(
-                width: ringSize,
-                height: ringSize,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: ringSize,
-                      height: ringSize,
-                      child: CircularProgressIndicator(
-                        value: progressValue,
-                        strokeWidth: (ringSize * 0.11).clamp(7.0, 11.0),
-                        strokeCap: StrokeCap.round,
-                        backgroundColor: ringBg,
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(accentColor),
-                      ),
-                    ),
-                    Text(
-                      '$_pct%',
-                      style: AppUrbanist.body(
-                        color: accentColor,
-                        fontSize: (ringSize * 0.22).clamp(14.0, 18.0),
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              SizedBox(width: 16.w),
-
-              // Insight text
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _headline(),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppUrbanist.body(
-                        color: accentColor,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    SizedBox(height: 6.h),
-                    Text(
-                      '$monthlyCompleted of $monthlyTotal habits this month. Keep completing your habits to improve your consistency.',
-                      style: AppUrbanist.body(
-                        color: accentColor.withValues(alpha: 0.75),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+        // ── Hairline divider ─────────────────────────────────────────
+        Divider(
+          height: 1,
+          thickness: 1,
+          color: isDark
+              ? tokens.border.withValues(alpha: 0.5)
+              : const Color(0xFFF0EDF6),
+        ),
+      ],
     );
   }
 }

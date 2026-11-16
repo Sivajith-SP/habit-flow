@@ -7,11 +7,15 @@ class _MilestoneDefinition {
   final int targetDays;
   final String title;
   final IconData icon;
+  final Color Function(HabitFlowTokens tokens) bg;
+  final Color Function(HabitFlowTokens tokens) iconColor;
 
   const _MilestoneDefinition({
     required this.targetDays,
     required this.title,
     required this.icon,
+    required this.bg,
+    required this.iconColor,
   });
 }
 
@@ -20,6 +24,7 @@ class _MilestoneDefinition {
 /// - Surface container with "Milestones" header.
 /// - 3 contextual milestones: achieved milestones in soft mint green with
 ///   checkmarks, and the active milestone with progress bar and remaining days.
+/// - Colorful circular icon badges mapped to design tokens.
 class MilestonesCard extends StatelessWidget {
   final int currentStreak;
 
@@ -30,38 +35,61 @@ class MilestonesCard extends StatelessWidget {
       targetDays: 3,
       title: 'Getting Started',
       icon: Icons.eco_rounded,
+      bg: _mintBg,
+      iconColor: _mintIcon,
     ),
     _MilestoneDefinition(
       targetDays: 5,
       title: 'Building Momentum',
       icon: Icons.local_fire_department_rounded,
+      bg: _butterBg,
+      iconColor: _butterIcon,
     ),
     _MilestoneDefinition(
       targetDays: 7,
       title: 'On a Roll',
       icon: Icons.emoji_events_rounded,
+      bg: _lavenderBg,
+      iconColor: _lavenderIcon,
     ),
     _MilestoneDefinition(
       targetDays: 14,
       title: 'Consistency Pro',
       icon: Icons.workspace_premium_rounded,
+      bg: _pinkBg,
+      iconColor: _pinkIcon,
     ),
     _MilestoneDefinition(
       targetDays: 30,
       title: 'Monthly Champion',
       icon: Icons.military_tech_rounded,
+      bg: _butterBg,
+      iconColor: _butterIcon,
     ),
     _MilestoneDefinition(
       targetDays: 60,
       title: 'Unstoppable',
       icon: Icons.diamond_rounded,
+      bg: _mintBg,
+      iconColor: _mintIcon,
     ),
     _MilestoneDefinition(
       targetDays: 100,
       title: 'Century Club',
       icon: Icons.stars_rounded,
+      bg: _pinkBg,
+      iconColor: _pinkIcon,
     ),
   ];
+
+  static Color _mintBg(HabitFlowTokens t) => t.tileMint;
+  static Color _mintIcon(HabitFlowTokens t) => t.tileMintIcon;
+  static Color _butterBg(HabitFlowTokens t) => t.tileButter;
+  static Color _butterIcon(HabitFlowTokens t) => t.tileButterIcon;
+  static Color _lavenderBg(HabitFlowTokens t) => t.tileLavender;
+  static Color _lavenderIcon(HabitFlowTokens t) => t.tileLavenderIcon;
+  static Color _pinkBg(HabitFlowTokens t) => t.tilePink;
+  static Color _pinkIcon(HabitFlowTokens t) => t.tilePinkIcon;
 
   List<_MilestoneDefinition> _pickDisplayMilestones() {
     final activeIdx =
@@ -147,7 +175,7 @@ class MilestonesCard extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Completed Milestone Tile — Mint green with checkmark
+// Completed Milestone Tile — Mint green with checkmark and circular icon badge
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _CompletedMilestoneTile extends StatelessWidget {
@@ -182,17 +210,17 @@ class _CompletedMilestoneTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // White rounded square icon badge
+          // Circular icon badge with colorful tier tint
           Container(
-            width: 42.r,
-            height: 42.r,
+            width: 44.r,
+            height: 44.r,
             decoration: BoxDecoration(
               color: isDark ? tokens.surface : Colors.white,
-              borderRadius: BorderRadius.circular(14.r),
+              shape: BoxShape.circle,
             ),
             child: Icon(
               milestone.icon,
-              color: accentColor,
+              color: milestone.iconColor(tokens),
               size: 20.sp,
             ),
           ),
@@ -251,7 +279,7 @@ class _CompletedMilestoneTile extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Active In-Progress Milestone Tile — Neutral container with progress bar
+// Active In-Progress Milestone Tile — Neutral container with colorful circle badge & progress bar
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _ActiveMilestoneTile extends StatelessWidget {
@@ -269,9 +297,9 @@ class _ActiveMilestoneTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final daysRemaining = (milestone.targetDays - currentStreak).clamp(0, milestone.targetDays);
-    final progress =
-        (currentStreak / milestone.targetDays).clamp(0.0, 1.0);
+    final daysRemaining =
+        (milestone.targetDays - currentStreak).clamp(0, milestone.targetDays);
+    final progress = (currentStreak / milestone.targetDays).clamp(0.0, 1.0);
 
     final cardBg = isDark ? tokens.raised : const Color(0xFFF6F5FA);
 
@@ -288,18 +316,27 @@ class _ActiveMilestoneTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              // White rounded square icon badge
+              // Colorful circular icon badge matching Today's Rate / Done Today
               Container(
-                width: 42.r,
-                height: 42.r,
+                width: 44.r,
+                height: 44.r,
                 decoration: BoxDecoration(
-                  color: isDark ? tokens.surface : Colors.white,
-                  borderRadius: BorderRadius.circular(14.r),
-                  boxShadow: isDark ? null : tokens.cardShadow,
+                  color: isDark
+                      ? milestone.bg(tokens).withValues(alpha: 0.16)
+                      : milestone.bg(tokens),
+                  shape: BoxShape.circle,
+                  border: isDark
+                      ? Border.all(
+                          color: milestone
+                              .iconColor(tokens)
+                              .withValues(alpha: 0.3),
+                          width: 1,
+                        )
+                      : null,
                 ),
                 child: Icon(
                   milestone.icon,
-                  color: tokens.accent,
+                  color: milestone.iconColor(tokens),
                   size: 20.sp,
                 ),
               ),
@@ -356,4 +393,3 @@ class _ActiveMilestoneTile extends StatelessWidget {
     );
   }
 }
-

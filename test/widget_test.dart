@@ -57,7 +57,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Monthly progress'), findsOneWidget);
+      expect(find.text('monthly progress'), findsOneWidget);
       expect(find.text('7 day streak'), findsOneWidget);
       expect(find.text('84%'), findsOneWidget);
     });

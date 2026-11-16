@@ -177,23 +177,21 @@ class _StatisticsBody extends StatelessWidget {
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.fromLTRB(20.w, topPadding, 20.w, bottomPadding),
       children: [
-        // 1. Monthly ring card (includes streak badge inside)
+        // 1. Monthly progress section
         MonthlyProgressCard(
           monthlyCompleted: state.monthlyCompleted,
           monthlyTotal: state.monthlyTotal,
           currentStreak: state.currentStreak,
         ),
 
-        SizedBox(height: 14.h),
-
-        // 2. KPI tiles (Completion + Completed)
+        // 2. Today's Rate & Done Today rows
         StatisticsOverviewCard(
           completedToday: state.completedToday,
           totalHabits: state.totalHabits,
           currentStreak: state.currentStreak,
         ),
 
-        SizedBox(height: 14.h),
+        SizedBox(height: 18.h),
 
         // 3. Weekly wave line chart
         WeeklyProgressCard(
@@ -235,32 +233,24 @@ class _LoadingSkeleton extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(20.w, topPadding, 20.w, bottomPadding),
       children: [
-        // Monthly card skeleton
+        // Monthly skeleton
         Container(
-          height: 160.h,
+          height: 90.h,
           decoration: BoxDecoration(
             color: tokens.field,
-            borderRadius: BorderRadius.circular(24.r),
+            borderRadius: BorderRadius.circular(16.r),
           ),
         ),
-        SizedBox(height: 14.h),
-        // 2-tile overview skeleton
-        Row(
-          children: List.generate(
-            2,
-            (i) => Expanded(
-              child: Container(
-                margin: EdgeInsets.only(right: i < 1 ? 12.w : 0),
-                height: 96.h,
-                decoration: BoxDecoration(
-                  color: tokens.field,
-                  borderRadius: BorderRadius.circular(22.r),
-                ),
-              ),
-            ),
+        SizedBox(height: 16.h),
+        // Overview rows skeleton
+        Container(
+          height: 140.h,
+          decoration: BoxDecoration(
+            color: tokens.field,
+            borderRadius: BorderRadius.circular(16.r),
           ),
         ),
-        SizedBox(height: 14.h),
+        SizedBox(height: 18.h),
         // Weekly chart skeleton
         Container(
           height: 220.h,

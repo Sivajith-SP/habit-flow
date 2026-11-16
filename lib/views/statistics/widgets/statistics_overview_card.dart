@@ -3,8 +3,10 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../app/theme/app_flow_tokens.dart';
 
-/// Two-tile overview row — Today's Rate % and Done Today count.
-/// Height is intrinsic (no fixed height) so it scales on all screen sizes.
+/// Two-row overview section matching the reference mockup:
+/// - Row 1: Today's Rate (mint squircle "%", title/subtitle, percentage, "↑ X/Y" pill).
+/// - Hairline divider.
+/// - Row 2: Done Today (butter squircle checkmark, title/subtitle, count, "✓ habits" pill).
 class StatisticsOverviewCard extends StatelessWidget {
   final int completedToday;
   final int totalHabits;
@@ -20,132 +22,244 @@ class StatisticsOverviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.flowTokens;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final pct = totalHabits == 0
         ? 0
         : ((completedToday / totalHabits) * 100).round();
 
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Today's Rate % — mint green
-          Expanded(
-            child: _OverviewTile(
-              label: "Today's Rate",
-              value: '$pct%',
-              subtitle: '$completedToday of $totalHabits habits',
-              bg: tokens.tileMint,
-              valueColor: tokens.tileMintIcon,
-              icon: Icons.percent_rounded,
-            ),
-          ),
-          SizedBox(width: 12.w),
-          // Done Today count — butter yellow
-          Expanded(
-            child: _OverviewTile(
-              label: 'Done Today',
-              value: '$completedToday',
-              subtitle: totalHabits == 0 ? 'no habits scheduled' : 'habits finished',
-              bg: tokens.tileButter,
-              valueColor: tokens.tileButterIcon,
-              icon: Icons.task_alt_rounded,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _OverviewTile extends StatelessWidget {
-  final String label;
-  final String value;
-  final String subtitle;
-  final Color bg;
-  final Color valueColor;
-  final IconData icon;
-
-  const _OverviewTile({
-    required this.label,
-    required this.value,
-    required this.subtitle,
-    required this.bg,
-    required this.valueColor,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      // No fixed height — intrinsic sizing lets content breathe on all screens
-      padding: EdgeInsets.fromLTRB(16.w, 14.h, 14.w, 14.h),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(22.r),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Label row with icon
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ── Row 1: Today's Rate ─────────────────────────────────────
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 14.h),
+          child: Row(
             children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppUrbanist.body(
-                    color: valueColor.withValues(alpha: 0.80),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              SizedBox(width: 6.w),
-              // Circle icon badge
+              // Mint circular icon badge
               Container(
-                width: 26.r,
-                height: 26.r,
+                width: 44.r,
+                height: 44.r,
                 decoration: BoxDecoration(
-                  color: valueColor.withValues(alpha: 0.15),
+                  color: isDark
+                      ? tokens.tileMint.withValues(alpha: 0.16)
+                      : tokens.tileMint,
                   shape: BoxShape.circle,
+                  border: isDark
+                      ? Border.all(
+                          color: tokens.tileMintIcon.withValues(alpha: 0.3),
+                          width: 1,
+                        )
+                      : null,
                 ),
                 child: Icon(
-                  icon,
-                  color: valueColor,
-                  size: 15.sp,
+                  Icons.percent_rounded,
+                  color: tokens.tileMintIcon,
+                  size: 18.sp,
+                ),
+              ),
+              SizedBox(width: 14.w),
+
+              // Title and subtitle
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      "Today's Rate",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppUrbanist.body(
+                        color: tokens.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      'habits completed today',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppUrbanist.body(
+                        color: tokens.mutedText,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Large percentage
+              Text(
+                '$pct%',
+                style: AppUrbanist.body(
+                  color: tokens.text,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              SizedBox(width: 10.w),
+
+              // Fractional ratio pill ("↑ 5/5")
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? tokens.tileMint.withValues(alpha: 0.16)
+                      : tokens.tileMint,
+                  borderRadius: BorderRadius.circular(50.r),
+                  border: isDark
+                      ? Border.all(
+                          color: tokens.tileMintIcon.withValues(alpha: 0.3),
+                          width: 1,
+                        )
+                      : null,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.arrow_upward_rounded,
+                      size: 13.sp,
+                      color: tokens.tileMintIcon,
+                    ),
+                    SizedBox(width: 3.w),
+                    Text(
+                      '$completedToday/$totalHabits',
+                      style: AppUrbanist.body(
+                        color: tokens.tileMintIcon,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          SizedBox(height: 10.h),
-          // Large value
-          Text(
-            value,
-            style: AppUrbanist.body(
-              color: valueColor,
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-            ),
+        ),
+
+        // ── Hairline divider ─────────────────────────────────────────
+        Divider(
+          height: 1,
+          thickness: 1,
+          color: isDark
+              ? tokens.border.withValues(alpha: 0.5)
+              : const Color(0xFFF0EDF6),
+        ),
+
+        // ── Row 2: Done Today ───────────────────────────────────────
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 14.h),
+          child: Row(
+            children: [
+              // Butter circular checkmark badge
+              Container(
+                width: 44.r,
+                height: 44.r,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? tokens.tileButter.withValues(alpha: 0.16)
+                      : tokens.tileButter,
+                  shape: BoxShape.circle,
+                  border: isDark
+                      ? Border.all(
+                          color: tokens.tileButterIcon.withValues(alpha: 0.3),
+                          width: 1,
+                        )
+                      : null,
+                ),
+                child: Icon(
+                  Icons.check_rounded,
+                  color: tokens.tileButterIcon,
+                  size: 20.sp,
+                ),
+              ),
+              SizedBox(width: 14.w),
+
+              // Title and subtitle
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Done Today',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppUrbanist.body(
+                        color: tokens.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      'habits finished',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppUrbanist.body(
+                        color: tokens.mutedText,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Large count
+              Text(
+                '$completedToday',
+                style: AppUrbanist.body(
+                  color: tokens.text,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              SizedBox(width: 10.w),
+
+              // "✓ habits" badge pill
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? tokens.tileButter.withValues(alpha: 0.16)
+                      : tokens.tileButter,
+                  borderRadius: BorderRadius.circular(50.r),
+                  border: isDark
+                      ? Border.all(
+                          color: tokens.tileButterIcon.withValues(alpha: 0.3),
+                          width: 1,
+                        )
+                      : null,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.check_rounded,
+                      size: 13.sp,
+                      color: tokens.tileButterIcon,
+                    ),
+                    SizedBox(width: 4.w),
+                    Text(
+                      'habits',
+                      style: AppUrbanist.body(
+                        color: tokens.tileButterIcon,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          SizedBox(height: 2.h),
-          // Subtitle clarifier
-          Text(
-            subtitle,
-            style: AppUrbanist.body(
-              color: valueColor.withValues(alpha: 0.60),
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
