@@ -88,13 +88,19 @@ class _CompactHabitRowState extends State<CompactHabitRow> {
         ),
         child: Row(
           children: [
-            // 40px Circle Icon in pastel tone
+            // 40px Circle Icon with colored outline in dark mode
             Container(
               width: 40.r,
               height: 40.r,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: pastelBg,
+                color: isDark ? pastelBg.withValues(alpha: 0.16) : pastelBg,
+                border: isDark
+                    ? Border.all(
+                        color: pastelIconTint.withValues(alpha: 0.30),
+                        width: 1,
+                      )
+                    : null,
               ),
               child: Center(
                 child: widget.habit.habit.iconCodePoint != 0

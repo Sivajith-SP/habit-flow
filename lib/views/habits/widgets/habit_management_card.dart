@@ -68,13 +68,25 @@ class HabitManagementCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Left icon badge (round, matching app design system)
+            // Left icon badge (round, with colored outline in dark mode)
             Container(
               width: 48.r,
               height: 48.r,
               decoration: BoxDecoration(
-                color: badgeBackground,
+                color: isDark
+                    ? (isArchived
+                        ? tokens.border.withValues(alpha: 0.20)
+                        : badgeBackground.withValues(alpha: 0.16))
+                    : badgeBackground,
                 shape: BoxShape.circle,
+                border: isDark
+                    ? Border.all(
+                        color: isArchived
+                            ? tokens.mutedText.withValues(alpha: 0.25)
+                            : badgeIconColor.withValues(alpha: 0.30),
+                        width: 1,
+                      )
+                    : null,
               ),
               alignment: Alignment.center,
               child: isEmojiCodePoint(model.iconCodePoint)

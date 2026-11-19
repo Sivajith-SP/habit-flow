@@ -192,117 +192,120 @@ class _MainProgressCardState extends State<MainProgressCard> {
         mainAxisSize: MainAxisSize.min,
         children: [
           // ── Main content row: [Ring | Stats column] ──────────────────
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Left: progress ring (88px — compact)
-                ProgressRing(
-                  progress: progress,
-                  percentage: (progress * 100).round(),
-                  size: 90.r,
-                ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Left: progress ring (86px — compact)
+              ProgressRing(
+                progress: progress,
+                percentage: (progress * 100).round(),
+                size: 86.r,
+              ),
 
-                SizedBox(width: 14.w),
+              SizedBox(width: 12.w),
 
-                // Right: title + count + chips
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Title: "Today's progress" / weekday name
+              // Right: title + count + chips
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Title: "Today's progress" / weekday name
+                    Text(
+                      _cardTitle(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.urbanist(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.text.withValues(alpha: 0.70),
+                        height: 1.2,
+                      ),
+                    ),
+
+                    // Past day subtitle
+                    if (subtitle != null) ...[
                       Text(
-                        _cardTitle(),
+                        subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.urbanist(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.text.withValues(alpha: 0.70),
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w500,
+                          color: tokens.text.withValues(alpha: 0.50),
                           height: 1.2,
                         ),
                       ),
+                    ],
 
-                      // Past day subtitle
-                      if (subtitle != null) ...[
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.urbanist(
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.w500,
-                            color: tokens.text.withValues(alpha: 0.50),
-                            height: 1.2,
-                          ),
-                        ),
-                      ],
+                    SizedBox(height: 2.h),
 
-                      SizedBox(height: 2.h),
-
-                      // Count row: "{done}  / {total}  habits done"
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(
-                              '$done',
-                              style: GoogleFonts.urbanist(
-                                fontSize: 34.sp,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1,
-                                color: tokens.text,
-                                height: 1.05,
-                              ),
-                            ),
-                            Text(
-                              ' / $total ',
-                              style: GoogleFonts.urbanist(
-                                fontSize: 17.sp,
-                                fontWeight: FontWeight.w700,
-                                color: tokens.text.withValues(alpha: 0.55),
-                                height: 1.05,
-                              ),
-                            ),
-                            Text(
-                              'habits done',
-                              style: GoogleFonts.urbanist(
-                                fontSize: 14.sp,
-                                fontWeight: FontWeight.w500,
-                                color: tokens.text.withValues(alpha: 0.65),
-                                height: 1.05,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      SizedBox(height: 8.h),
-
-                      // Chips row: [status chip] [streak pill]
-                      Wrap(
-                        spacing: 8.w,
-                        runSpacing: 6.h,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                    // Count row: "{done}  / {total}  habits done"
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
                         children: [
-                          _StatusChip(
+                          Text(
+                            '$done',
+                            style: GoogleFonts.urbanist(
+                              fontSize: 34.sp,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -1,
+                              color: tokens.text,
+                              height: 1.05,
+                            ),
+                          ),
+                          Text(
+                            ' / $total ',
+                            style: GoogleFonts.urbanist(
+                              fontSize: 17.sp,
+                              fontWeight: FontWeight.w700,
+                              color: tokens.text.withValues(alpha: 0.55),
+                              height: 1.05,
+                            ),
+                          ),
+                          Text(
+                            'habits done',
+                            style: GoogleFonts.urbanist(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w500,
+                              color: tokens.text.withValues(alpha: 0.65),
+                              height: 1.05,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    SizedBox(height: 8.h),
+
+                    // Chips row: [status chip] [streak pill]
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          fit: FlexFit.loose,
+                          child: _StatusChip(
                             remaining: remaining,
                             allDone: allDone,
                             isPastDay: !_isTodaySelected,
                           ),
-                          StreakPill(streak: streak),
-                        ],
-                      ),
-                    ],
-                  ),
+                        ),
+                        SizedBox(width: 6.w),
+                        Flexible(
+                          fit: FlexFit.loose,
+                          child: StreakPill(streak: streak),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
 
           SizedBox(height: 12.h),
@@ -354,7 +357,7 @@ class _StatusChip extends StatelessWidget {
     }
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 4.h),
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.5.h),
       decoration: ShapeDecoration(
         color: chipColor,
         shape: const StadiumBorder(),
@@ -364,7 +367,7 @@ class _StatusChip extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: GoogleFonts.urbanist(
-          fontSize: 12.sp,
+          fontSize: 11.5.sp,
           fontWeight: FontWeight.w700,
           color: tokens.text,
           height: 1.2,

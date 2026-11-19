@@ -27,6 +27,7 @@ class SettingsTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.flowTokens;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final effectiveIconBg = iconBg ?? tokens.tileLavender;
     final effectiveIconColor = iconColor ?? tokens.tileLavenderIcon;
@@ -42,13 +43,21 @@ class SettingsTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // Circular accent icon badge
+              // Circular accent icon badge with colored outline in dark mode
               Container(
                 width: 42.r,
                 height: 42.r,
                 decoration: BoxDecoration(
-                  color: effectiveIconBg,
+                  color: isDark
+                      ? effectiveIconBg.withValues(alpha: 0.16)
+                      : effectiveIconBg,
                   shape: BoxShape.circle,
+                  border: isDark
+                      ? Border.all(
+                          color: effectiveIconColor.withValues(alpha: 0.30),
+                          width: 1,
+                        )
+                      : null,
                 ),
                 alignment: Alignment.center,
                 child: Icon(

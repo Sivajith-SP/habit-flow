@@ -200,4 +200,115 @@ void main() {
 
     notifier.dispose();
   });
+
+  testWidgets(
+      'MainProgressCard renders Perfect Day and Start a Streak side-by-side on same line without overflow on 360px screen',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final now = DateTime.now();
+    // Monday of the current week (or a past day)
+    final monday = DateTime(now.year, now.month, now.day)
+        .subtract(Duration(days: now.weekday - 1));
+    final notifier = ValueNotifier<DateTime>(monday);
+
+    final state = HabitsLoaded(
+      habits: const [],
+      completedToday: 5,
+      totalHabits: 5,
+      weekProgress: const [true, false, false, false, false, false, false],
+      currentStreak: 0,
+      weekDailyCompletions: const [5, 0, 0, 0, 0, 0, 0],
+      weekDailyTotals: const [5, 4, 4, 4, 4, 4, 4],
+    );
+
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(390, 844),
+        builder: (context, child) => MaterialApp(
+          theme: ThemeData(
+            extensions: [HabitFlowTokens.light],
+          ),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: MainProgressCard(
+                  habitsState: state,
+                  selectedDayNotifier: notifier,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // Verify no yellow ribbon overflow exception occurred
+    expect(tester.takeException(), isNull);
+    expect(find.text('Perfect day'), findsOneWidget);
+    expect(find.text('Start a streak'), findsOneWidget);
+
+    // Verify both pills are horizontally aligned on the same row, not stacked vertically
+    final perfectDayCenter = tester.getCenter(find.text('Perfect day'));
+    final streakCenter = tester.getCenter(find.text('Start a streak'));
+    expect((perfectDayCenter.dy - streakCenter.dy).abs() < 2.5, isTrue,
+        reason: 'Pills must sit side-by-side on the same line, not pushed down');
+
+    notifier.dispose();
+  });
+
+  testWidgets(
+      'MainProgressCard renders without overflow on 320px narrow screen for past day',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final now = DateTime.now();
+    final monday = DateTime(now.year, now.month, now.day)
+        .subtract(Duration(days: now.weekday - 1));
+    final notifier = ValueNotifier<DateTime>(monday);
+
+    final state = HabitsLoaded(
+      habits: const [],
+      completedToday: 5,
+      totalHabits: 5,
+      weekProgress: const [true, false, false, false, false, false, false],
+      currentStreak: 0,
+      weekDailyCompletions: const [5, 0, 0, 0, 0, 0, 0],
+      weekDailyTotals: const [5, 4, 4, 4, 4, 4, 4],
+    );
+
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(390, 844),
+        builder: (context, child) => MaterialApp(
+          theme: ThemeData(
+            extensions: [HabitFlowTokens.light],
+          ),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: MainProgressCard(
+                  habitsState: state,
+                  selectedDayNotifier: notifier,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    notifier.dispose();
+  });
 }

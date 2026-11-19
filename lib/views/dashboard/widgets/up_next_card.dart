@@ -88,13 +88,21 @@ class UpNextCard extends StatelessWidget {
           // Row: 64px icon tile + Habit Name & Goal
           Row(
             children: [
-              // 64px Icon Tile with 24px radius and chip overlay background
+              // 64px Circular Icon Badge with colored outline in dark mode
               Container(
                 width: 64.r,
                 height: 64.r,
                 decoration: BoxDecoration(
-                  color: tokens.raised.withValues(alpha: isDark ? 0.35 : 0.65),
-                  borderRadius: BorderRadius.circular(24.r),
+                  color: isDark
+                      ? pastelIconTint.withValues(alpha: 0.16)
+                      : tokens.raised.withValues(alpha: 0.65),
+                  shape: BoxShape.circle,
+                  border: isDark
+                      ? Border.all(
+                          color: pastelIconTint.withValues(alpha: 0.35),
+                          width: 1.5,
+                        )
+                      : null,
                 ),
                 child: Center(
                   child: habit.habit.iconCodePoint != 0

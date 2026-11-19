@@ -434,6 +434,7 @@ class _AboutTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.flowTokens;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Padding(
       padding: EdgeInsets.symmetric(
@@ -447,8 +448,14 @@ class _AboutTile extends StatelessWidget {
             width: 42.r,
             height: 42.r,
             decoration: BoxDecoration(
-              color: iconBg,
+              color: isDark ? iconBg.withValues(alpha: 0.16) : iconBg,
               shape: BoxShape.circle,
+              border: isDark
+                  ? Border.all(
+                      color: iconColor.withValues(alpha: 0.30),
+                      width: 1,
+                    )
+                  : null,
             ),
             alignment: Alignment.center,
             child: Icon(icon, color: iconColor, size: 20.sp),
