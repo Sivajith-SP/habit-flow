@@ -13,6 +13,23 @@ import '../settings/settings_screen.dart';
 import '../statistics/statistics_screen.dart';
 import 'bottom_nav_bar.dart';
 
+/// Scope that allows descendant widgets to switch the active tab in [AppShell].
+class AppShellScope extends InheritedWidget {
+  final void Function(int index) selectTab;
+
+  const AppShellScope({
+    super.key,
+    required this.selectTab,
+    required super.child,
+  });
+
+  static AppShellScope? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppShellScope>();
+
+  @override
+  bool updateShouldNotify(AppShellScope oldWidget) => false;
+}
+
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
@@ -23,12 +40,23 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _currentIndex = 0;
 
-  final _screens = const [
-    DashboardScreen(),
-    HabitsScreen(),
-    StatisticsScreen(),
-    SettingsScreen(),
+  late final List<Widget> _screens = [
+    DashboardScreen(
+      onNavigateToStats: () => _selectTab(2),
+    ),
+    const HabitsScreen(),
+    const StatisticsScreen(),
+    const SettingsScreen(),
   ];
+
+  void _selectTab(int index) {
+    if (index == 2) {
+      context.read<StatisticsBloc>().add(const LoadStatistics());
+    }
+    setState(() {
+      _currentIndex = index;
+    });
+  }
 
   void _openAddHabitSheet() {
     final habitsBloc = context.read<HabitsBloc>();
@@ -55,22 +83,21 @@ class _AppShellState extends State<AppShell> {
       listener: (context, state) {
         context.read<StatisticsBloc>().add(const LoadStatistics());
       },
-      child: Scaffold(
-        backgroundColor: context.flowTokens.background,
-        extendBody: true,
-        body: IndexedStack(
-          index: _currentIndex,
-          children: _screens,
-        ),
+      child: AppShellScope(
+        selectTab: _selectTab,
+        child: Scaffold(
+          backgroundColor: context.flowTokens.background,
+          extendBody: true,
+          body: IndexedStack(
+            index: _currentIndex,
+            children: _screens,
+          ),
 
-        bottomNavigationBar: BottomNavBar(
-          currentIndex: _currentIndex,
-          onTap: (index) {
-            setState(() {
-              _currentIndex = index;
-            });
-          },
-          onAddTap: _openAddHabitSheet,
+          bottomNavigationBar: BottomNavBar(
+            currentIndex: _currentIndex,
+            onTap: _selectTab,
+            onAddTap: _openAddHabitSheet,
+          ),
         ),
       ),
     );

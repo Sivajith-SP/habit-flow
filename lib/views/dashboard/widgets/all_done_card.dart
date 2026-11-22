@@ -1,12 +1,12 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../app/theme/app_flow_tokens.dart';
+import '../../shell/app_shell.dart';
+import 'habit_flow_mascot_widget.dart';
 
 /// Celebration card shown in the habits section when every habit is done.
-/// Enhanced with delightful entrance bounce, pulsating glow, and floating sparkles.
+/// Enhanced with delightful entrance bounce and animated HabitFlow mascot.
 class AllDoneCard extends StatefulWidget {
   final VoidCallback? onViewStats;
 
@@ -17,9 +17,8 @@ class AllDoneCard extends StatefulWidget {
 }
 
 class _AllDoneCardState extends State<AllDoneCard>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   late final AnimationController _entranceCtrl;
-  late final AnimationController _pulseCtrl;
 
   late final Animation<double> _scaleAnimation;
   late final Animation<double> _fadeAnimation;
@@ -56,18 +55,12 @@ class _AllDoneCardState extends State<AllDoneCard>
       ),
     );
 
-    _pulseCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2400),
-    )..repeat(reverse: true);
-
     _entranceCtrl.forward();
   }
 
   @override
   void dispose() {
     _entranceCtrl.dispose();
-    _pulseCtrl.dispose();
     super.dispose();
   }
 
@@ -88,72 +81,16 @@ class _AllDoneCardState extends State<AllDoneCard>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Animated Confetti + checkmark ring
-          AnimatedBuilder(
-            animation: Listenable.merge([_scaleAnimation, _pulseCtrl]),
-            builder: (context, child) {
-              final pulseValue = _pulseCtrl.value; // 0.0 -> 1.0
-              final glowScale = 1.0 + (pulseValue * 0.08);
-
-              return Transform.scale(
-                scale: _scaleAnimation.value,
-                child: SizedBox(
-                  width: 110.r,
-                  height: 110.r,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Confetti sparkles with floating orbit rotation
-                      ..._animatedConfettiDots(tokens, pulseValue),
-
-                      // Outer pulsing glow ring
-                      Transform.scale(
-                        scale: glowScale,
-                        child: Container(
-                          width: 78.r,
-                          height: 78.r,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: tokens.accent.withValues(
-                              alpha: isDark
-                                  ? 0.16 + (pulseValue * 0.12)
-                                  : 0.18 + (pulseValue * 0.10),
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      // Inner accent circle with check
-                      Container(
-                        width: 60.r,
-                        height: 60.r,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: tokens.accent,
-                          boxShadow: [
-                            BoxShadow(
-                              color: tokens.accent.withValues(alpha: 0.35),
-                              blurRadius: 14 + (pulseValue * 6),
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Center(
-                          child: Icon(
-                            Icons.check_rounded,
-                            color: tokens.onAccent,
-                            size: 30.sp,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
+          // Animated HabitFlow Mascot
+          ScaleTransition(
+            scale: _scaleAnimation,
+            child: HabitFlowMascotWidget(
+              size: 200.r,
+              height: 156.r,
+            ),
           ),
 
-          SizedBox(height: 18.h),
+          SizedBox(height: 10.h),
 
           // Staggered animated title and texts
           FadeTransition(
@@ -182,17 +119,26 @@ class _AllDoneCardState extends State<AllDoneCard>
                     textAlign: TextAlign.center,
                   ),
 
-                  SizedBox(height: 18.h),
+                  SizedBox(height: 14.h),
 
                   // "View my stats" link
                   GestureDetector(
-                    onTap: widget.onViewStats ?? () {},
+                    onTap: () {
+                      if (widget.onViewStats != null) {
+                        widget.onViewStats!();
+                      } else {
+                        AppShellScope.of(context)?.selectTab(2);
+                      }
+                    },
                     behavior: HitTestBehavior.opaque,
-                    child: Text(
-                      'View my stats',
-                      style: AppUrbanist.body(
-                        color: tokens.accent,
-                        fontWeight: FontWeight.w700,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                      child: Text(
+                        'View my stats',
+                        style: AppUrbanist.body(
+                          color: tokens.accent,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -203,41 +149,5 @@ class _AllDoneCardState extends State<AllDoneCard>
         ],
       ),
     );
-  }
-
-  /// Generates small colourful confetti dots positioned around the ring with micro-drift.
-  List<Widget> _animatedConfettiDots(HabitFlowTokens tokens, double pulse) {
-    // [baseAngle in degrees, distance, color, driftDirection]
-    final dots = [
-      (20.0, 44.0, tokens.tilePinkIcon, 1.0),
-      (70.0, 40.0, tokens.tileMintIcon, -1.0),
-      (130.0, 46.0, tokens.tileLavenderIcon, 1.0),
-      (160.0, 42.0, tokens.tileButterIcon, -1.0),
-      (200.0, 44.0, tokens.tilePinkIcon, 1.0),
-      (250.0, 40.0, tokens.tileMintIcon, -1.0),
-      (300.0, 46.0, tokens.tileButterIcon, 1.0),
-      (340.0, 42.0, tokens.tileLavenderIcon, -1.0),
-    ];
-
-    return dots.map((dot) {
-      final baseDeg = dot.$1;
-      final dist = (dot.$2 + (pulse * 3.0)).r;
-      final color = dot.$3;
-      final drift = dot.$4 * pulse * 8.0; // gentle angle orbit sway
-      final rad = (baseDeg + drift) * math.pi / 180;
-
-      return Positioned(
-        left: 55.r + dist * math.cos(rad) - 4.r,
-        top: 55.r + dist * math.sin(rad) - 4.r,
-        child: Container(
-          width: 7.r,
-          height: 7.r,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
-        ),
-      );
-    }).toList();
   }
 }

@@ -21,7 +21,9 @@ import 'widgets/main_progress_card.dart';
 import 'widgets/todays_habits_section.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  final VoidCallback? onNavigateToStats;
+
+  const DashboardScreen({super.key, this.onNavigateToStats});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -189,6 +191,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return TodaysHabitsSection(
         habits: activeHabits,
         selectedHabitId: _selectedHabitId,
+        onViewStats: widget.onNavigateToStats,
         onHabitTap: (habit) {
           context.read<HabitsBloc>().add(
                 ToggleHabitCompletion(habit),

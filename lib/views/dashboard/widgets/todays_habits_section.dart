@@ -73,6 +73,7 @@ class TodaysHabitsSection extends StatelessWidget {
   final ValueChanged<HabitModel> onHabitTap;
   final ValueChanged<HabitModel> onHabitLongPress;
   final ValueChanged<HabitModel> onEditHabit;
+  final VoidCallback? onViewStats;
   final String? selectedHabitId;
 
   const TodaysHabitsSection({
@@ -81,6 +82,7 @@ class TodaysHabitsSection extends StatelessWidget {
     required this.onHabitTap,
     required this.onHabitLongPress,
     required this.onEditHabit,
+    this.onViewStats,
     required this.selectedHabitId,
   });
 
@@ -163,6 +165,7 @@ class TodaysHabitsSection extends StatelessWidget {
                 )
               : AllDoneCard(
                   key: const ValueKey('hero_empty'),
+                  onViewStats: onViewStats,
                 ),
         ),
 
