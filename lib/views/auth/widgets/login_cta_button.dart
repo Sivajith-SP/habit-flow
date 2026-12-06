@@ -10,12 +10,16 @@ class LoginCtaButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final bool isLoading;
   final bool isSuccess;
+  final String idleLabel;
+  final String successLabel;
 
   const LoginCtaButton({
     super.key,
     required this.onPressed,
     this.isLoading = false,
     this.isSuccess = false,
+    this.idleLabel = 'Sign in',
+    this.successLabel = 'Signed in',
   });
 
   @override
@@ -101,7 +105,9 @@ class _LoginCtaButtonState extends State<LoginCtaButton> {
                           SizedBox(width: 8.w),
                         ],
                         Text(
-                          widget.isSuccess ? 'Signed in' : 'Sign in',
+                          widget.isSuccess
+                              ? widget.successLabel
+                              : widget.idleLabel,
                           style: AppUrbanist.saveButton(color: fgColor).copyWith(
                             fontSize: 16.sp,
                           ),

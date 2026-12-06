@@ -1,22 +1,22 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/router/app_routes.dart';
-import '../../app/theme/app_colors.dart';
-import '../../app/theme/app_durations.dart';
-import '../../app/theme/app_radius.dart';
-import '../../app/theme/app_spacing.dart';
-import '../../app/theme/app_text_styles.dart';
+import '../../app/theme/app_flow_tokens.dart';
 import '../../controllers/auth/auth_bloc.dart';
 import '../../controllers/auth/auth_event.dart';
 import '../../controllers/auth/auth_state.dart';
 import '../../core/utils/validators.dart';
-import 'widgets/auth_background.dart';
-import 'widgets/auth_button.dart';
-import 'widgets/auth_card.dart';
-import 'widgets/auth_header.dart';
-import 'widgets/auth_text_field.dart';
+import 'widgets/auth_chrome.dart';
+import 'widgets/login_cta_button.dart';
+import 'widgets/login_text_field.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -25,7 +25,8 @@ class RegisterScreen extends StatefulWidget {
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends State<RegisterScreen>
+    with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
 
   final _nameController = TextEditingController();
@@ -33,8 +34,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
+  final _nameFocusNode = FocusNode();
+  final _emailFocusNode = FocusNode();
+  final _passwordFocusNode = FocusNode();
+  final _confirmPasswordFocusNode = FocusNode();
+
+  late final AnimationController _entranceController;
+  late final AnimationController _shakeController;
+  Timer? _errorTimer;
+
+  bool _isSuccess = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 680),
+    )..forward();
+
+    _shakeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
+  }
+
   @override
   void dispose() {
+    _errorTimer?.cancel();
+    _entranceController.dispose();
+    _shakeController.dispose();
+    _nameFocusNode.dispose();
+    _emailFocusNode.dispose();
+    _passwordFocusNode.dispose();
+    _confirmPasswordFocusNode.dispose();
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -42,201 +76,386 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  void _showErrorToast(String message) {
+    _errorTimer?.cancel();
+    setState(() => _errorMessage = message);
+    _shakeController.forward(from: 0);
+    _errorTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) {
+        setState(() => _errorMessage = null);
+      }
+    });
+  }
+
   void _register() {
     FocusScope.of(context).unfocus();
 
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      _shakeController.forward(from: 0);
+      return;
+    }
 
     if (_passwordController.text != _confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text("Passwords do not match"),
-          behavior: SnackBarBehavior.floating,
-          margin: EdgeInsets.all(AppSpacing.md),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-        ),
-      );
+      HapticFeedback.heavyImpact();
+      _showErrorToast('Passwords do not match');
       return;
     }
 
     context.read<AuthBloc>().add(
-      RegisterRequested(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
-      ),
-    );
+          RegisterRequested(
+            email: _emailController.text.trim(),
+            password: _passwordController.text.trim(),
+          ),
+        );
   }
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.flowTokens;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+
+    final transitionDuration = disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 260);
+
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
         if (state is AuthSuccess) {
-          context.go(AppRoutes.dashboard);
+          final router = GoRouter.of(context);
+          HapticFeedback.mediumImpact();
+          setState(() {
+            _errorMessage = null;
+            _isSuccess = true;
+          });
+          Future.delayed(const Duration(milliseconds: 650), () {
+            if (mounted) {
+              router.go(AppRoutes.dashboard);
+            }
+          });
         }
 
         if (state is AuthFailure) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              behavior: SnackBarBehavior.floating,
-              margin: EdgeInsets.all(AppSpacing.md),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-            ),
-          );
+          HapticFeedback.heavyImpact();
+          _showErrorToast(state.message);
         }
       },
       builder: (context, state) {
-        return AuthBackground(
-          child: Center(
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.xl,
-              ),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 430),
-                child: TweenAnimationBuilder<double>(
-                  duration: AppDurations.slow,
-                  curve: Curves.easeOutCubic,
-                  tween: Tween(begin: .92, end: 1),
-                  builder: (context, value, child) {
-                    return Transform.translate(
-                      offset: Offset(0, (1 - value) * 36),
-                      child: Transform.scale(
-                        scale: value,
-                        child: Opacity(opacity: value, child: child),
-                      ),
-                    );
-                  },
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // ── Header ───────────────────────────────────────────
-                      const AuthHeader(
-                        tagline: 'Get Started',
-                        title: 'Create Account',
-                        subtitle:
-                            'Sign up to track your habits and reach \nyour goals.',
-                      ),
+        final isLoading = state is AuthLoading;
 
-                      SizedBox(height: AppSpacing.xl),
-
-                      // ── Form card ────────────────────────────────────────
-                      AuthCard(
-                        child: AutofillGroup(
-                          child: Form(
-                            key: _formKey,
+        return Scaffold(
+          backgroundColor: tokens.background,
+          body: Stack(
+            children: [
+              AuthCanvas(tokens: tokens, isDark: isDark),
+              SafeArea(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return SingleChildScrollView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: EdgeInsets.fromLTRB(22.w, 18.h, 22.w, 22.h),
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: (constraints.maxHeight - 40.h)
+                                .clamp(0.0, double.infinity),
+                            maxWidth: 420,
+                          ),
+                          child: IntrinsicHeight(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                // Name field
-                                AuthTextField(
-                                  controller: _nameController,
-                                  hintText: 'Full Name',
-                                  prefixIcon: Icons.person_outline,
-                                  validator: Validators.requiredField,
+                                SizedBox(height: 6.h),
+                                AuthStaggeredReveal(
+                                  controller: _entranceController,
+                                  start: 0.0,
+                                  end: 0.45,
+                                  disableAnimations: disableAnimations,
+                                  child: AuthBrandLockup(tokens: tokens),
                                 ),
-
-                                SizedBox(height: AppSpacing.md),
-
-                                // Email field
-                                AuthTextField(
-                                  controller: _emailController,
-                                  hintText: 'Email',
-                                  prefixIcon: Icons.email_outlined,
-                                  keyboardType: TextInputType.emailAddress,
-                                  validator: Validators.email,
+                                if (!isKeyboardOpen) const Spacer(flex: 1),
+                                AnimatedContainer(
+                                  duration: transitionDuration,
+                                  curve: Curves.easeOutCubic,
+                                  height: isKeyboardOpen ? 14.h : 16.h,
                                 ),
-
-                                SizedBox(height: AppSpacing.md),
-
-                                // Password field
-                                AuthTextField(
-                                  controller: _passwordController,
-                                  hintText: 'Password',
-                                  prefixIcon: Icons.lock_outline,
-                                  isPassword: true,
-                                  validator: Validators.password,
+                                AuthStaggeredReveal(
+                                  controller: _entranceController,
+                                  start: 0.18,
+                                  end: 0.65,
+                                  disableAnimations: disableAnimations,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Create account',
+                                        style: GoogleFonts.urbanist(
+                                          fontSize: 36.sp,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.8,
+                                          height: 1.08,
+                                          color: tokens.text,
+                                        ),
+                                      ),
+                                      AnimatedSwitcher(
+                                        duration: transitionDuration,
+                                        switchInCurve: Curves.easeOutCubic,
+                                        switchOutCurve: Curves.easeInCubic,
+                                        transitionBuilder: (child, animation) {
+                                          return SizeTransition(
+                                            sizeFactor: animation,
+                                            axisAlignment: -1.0,
+                                            child: FadeTransition(
+                                              opacity: animation,
+                                              child: child,
+                                            ),
+                                          );
+                                        },
+                                        child: isKeyboardOpen
+                                            ? const SizedBox.shrink(
+                                                key: ValueKey('sub_hidden'),
+                                              )
+                                            : Padding(
+                                                key: const ValueKey(
+                                                  'sub_visible',
+                                                ),
+                                                padding: EdgeInsets.only(
+                                                  top: 8.h,
+                                                ),
+                                                child: Text(
+                                                  'Start building your daily rhythm.',
+                                                  style: AppUrbanist.body(
+                                                    color: tokens.mutedText,
+                                                    fontSize: 15.5.sp,
+                                                  ).copyWith(height: 1.4),
+                                                ),
+                                              ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-
-                                SizedBox(height: AppSpacing.md),
-
-                                // Confirm password field
-                                AuthTextField(
-                                  controller: _confirmPasswordController,
-                                  hintText: 'Confirm Password',
-                                  prefixIcon: Icons.lock_outline,
-                                  isPassword: true,
-                                  validator: (value) {
-                                    if (value == null || value.isEmpty) {
-                                      return 'Please confirm your password';
-                                    }
-                                    if (value != _passwordController.text) {
-                                      return 'Passwords do not match';
-                                    }
-                                    return null;
-                                  },
+                                AnimatedContainer(
+                                  duration: transitionDuration,
+                                  curve: Curves.easeOutCubic,
+                                  height: isKeyboardOpen ? 12.h : 16.h,
                                 ),
-
-                                SizedBox(height: AppSpacing.lg),
-
-                                // Submit button
-                                AuthButton(
-                                  text: 'Create Account',
-                                  isLoading: state is AuthLoading,
-                                  onPressed: _register,
+                                AuthStaggeredReveal(
+                                  controller: _entranceController,
+                                  start: 0.28,
+                                  end: 0.85,
+                                  disableAnimations: disableAnimations,
+                                  child: AnimatedBuilder(
+                                    animation: _shakeController,
+                                    builder: (context, child) {
+                                      final dx = disableAnimations
+                                          ? 0.0
+                                          : math.sin(
+                                                  _shakeController.value *
+                                                      math.pi *
+                                                      4) *
+                                              (1 - _shakeController.value) *
+                                              9.0;
+                                      return Transform.translate(
+                                        offset: Offset(dx, 0),
+                                        child: child,
+                                      );
+                                    },
+                                    child: AuthFrostedCard(
+                                      tokens: tokens,
+                                      isDark: isDark,
+                                      child: AutofillGroup(
+                                        child: Form(
+                                          key: _formKey,
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              AuthFieldLabel(
+                                                text: 'Full name',
+                                                tokens: tokens,
+                                              ),
+                                              SizedBox(height: 8.h),
+                                              LoginTextField(
+                                                controller: _nameController,
+                                                focusNode: _nameFocusNode,
+                                                hintText: 'Your name',
+                                                prefixIcon:
+                                                    Icons.person_outline,
+                                                autofillHints: const [
+                                                  AutofillHints.name,
+                                                ],
+                                                validator:
+                                                    Validators.requiredField,
+                                                enabled:
+                                                    !isLoading && !_isSuccess,
+                                                onFieldSubmitted: (_) {
+                                                  _emailFocusNode
+                                                      .requestFocus();
+                                                },
+                                              ),
+                                              SizedBox(height: 12.h),
+                                              AuthFieldLabel(
+                                                text: 'Email',
+                                                tokens: tokens,
+                                              ),
+                                              SizedBox(height: 6.h),
+                                              LoginTextField(
+                                                controller: _emailController,
+                                                focusNode: _emailFocusNode,
+                                                hintText: 'you@example.com',
+                                                prefixIcon:
+                                                    Icons.email_outlined,
+                                                keyboardType:
+                                                    TextInputType.emailAddress,
+                                                autofillHints: const [
+                                                  AutofillHints.email,
+                                                ],
+                                                validator: Validators.email,
+                                                enabled:
+                                                    !isLoading && !_isSuccess,
+                                                onFieldSubmitted: (_) {
+                                                  _passwordFocusNode
+                                                      .requestFocus();
+                                                },
+                                              ),
+                                              SizedBox(height: 12.h),
+                                              AuthFieldLabel(
+                                                text: 'Password',
+                                                tokens: tokens,
+                                              ),
+                                              SizedBox(height: 6.h),
+                                              LoginTextField(
+                                                controller: _passwordController,
+                                                focusNode: _passwordFocusNode,
+                                                hintText: 'Create a password',
+                                                prefixIcon: Icons.lock_outline,
+                                                isPassword: true,
+                                                autofillHints: const [
+                                                  AutofillHints.newPassword,
+                                                ],
+                                                validator: Validators.password,
+                                                enabled:
+                                                    !isLoading && !_isSuccess,
+                                                onFieldSubmitted: (_) {
+                                                  _confirmPasswordFocusNode
+                                                      .requestFocus();
+                                                },
+                                              ),
+                                              SizedBox(height: 12.h),
+                                              AuthFieldLabel(
+                                                text: 'Confirm password',
+                                                tokens: tokens,
+                                              ),
+                                              SizedBox(height: 6.h),
+                                              LoginTextField(
+                                                controller:
+                                                    _confirmPasswordController,
+                                                focusNode:
+                                                    _confirmPasswordFocusNode,
+                                                hintText:
+                                                    'Re-enter your password',
+                                                prefixIcon: Icons.lock_outline,
+                                                isPassword: true,
+                                                textInputAction:
+                                                    TextInputAction.done,
+                                                autofillHints: const [
+                                                  AutofillHints.newPassword,
+                                                ],
+                                                onFieldSubmitted: (_) =>
+                                                    _register(),
+                                                validator: (value) {
+                                                  if (value == null ||
+                                                      value.isEmpty) {
+                                                    return 'Please confirm your password';
+                                                  }
+                                                  if (value !=
+                                                      _passwordController
+                                                          .text) {
+                                                    return 'Passwords do not match';
+                                                  }
+                                                  return null;
+                                                },
+                                                enabled:
+                                                    !isLoading && !_isSuccess,
+                                              ),
+                                              SizedBox(height: 16.h),
+                                              LoginCtaButton(
+                                                idleLabel: 'Create account',
+                                                successLabel: 'Account created',
+                                                isLoading: isLoading,
+                                                isSuccess: _isSuccess,
+                                                onPressed: _register,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
+                                if (!isKeyboardOpen)
+                                  const Spacer(flex: 2)
+                                else
+                                  SizedBox(height: 18.h),
+                                SizedBox(height: isKeyboardOpen ? 0 : 18.h),
+                                AuthStaggeredReveal(
+                                  controller: _entranceController,
+                                  start: 0.45,
+                                  end: 1.0,
+                                  disableAnimations: disableAnimations,
+                                  child: Center(
+                                    child: AuthFooterLink(
+                                      tokens: tokens,
+                                      prompt: 'Already have an account?',
+                                      actionLabel: 'Sign in',
+                                      onTap: () => context.go(AppRoutes.login),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(height: 6.h),
                               ],
                             ),
                           ),
                         ),
                       ),
-
-                      SizedBox(height: AppSpacing.xl),
-
-                      // ── Login link ───────────────────────────────────────
-                      Center(
-                        child: Wrap(
-                          alignment: WrapAlignment.center,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              'Already have an account?',
-                              style: AppTextStyles.bodySmall,
-                            ),
-                            TextButton(
-                              onPressed: () => context.go(AppRoutes.login),
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppColors.primary,
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.sm,
-                                  vertical: AppSpacing.xs,
-                                ),
-                              ),
-                              child: Text(
-                                'Sign In',
-                                style: AppTextStyles.bodySmall.copyWith(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                    );
+                  },
+                ),
+              ),
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 8.h,
+                left: 20.w,
+                right: 20.w,
+                child: IgnorePointer(
+                  ignoring: _errorMessage == null,
+                  child: AnimatedSlide(
+                    duration: disableAnimations
+                        ? Duration.zero
+                        : const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    offset: _errorMessage == null
+                        ? const Offset(0, -1.2)
+                        : Offset.zero,
+                    child: AnimatedOpacity(
+                      duration: disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      opacity: _errorMessage == null ? 0.0 : 1.0,
+                      child: AuthErrorBanner(
+                        message: _errorMessage ?? '',
+                        tokens: tokens,
+                        isDark: isDark,
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
         );
       },
