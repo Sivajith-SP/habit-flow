@@ -2,20 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_curves.dart';
 import '../../../app/theme/app_durations.dart';
+import '../../../app/theme/app_flow_tokens.dart';
 import '../../../app/theme/app_radius.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 
 class OnboardingBottomBar extends StatefulWidget {
+  final bool isFirstPage;
   final bool isLastPage;
   final VoidCallback onSkip;
   final VoidCallback onNext;
 
   const OnboardingBottomBar({
     super.key,
+    this.isFirstPage = false,
     required this.isLastPage,
     required this.onSkip,
     required this.onNext,
@@ -30,9 +30,9 @@ class _OnboardingBottomBarState extends State<OnboardingBottomBar> {
 
   @override
   Widget build(BuildContext context) {
-    final darkGreen = AppColors.primaryDark;
-    final circleBg = AppColors.accentCream;
-    final arrowColor = AppColors.primaryDark;
+    final tokens = context.flowTokens;
+    final buttonLabel =
+        (widget.isFirstPage || widget.isLastPage) ? "Get Started" : "Continue";
 
     return GestureDetector(
       onTapDown: (_) => setState(() => _isPressed = true),
@@ -51,13 +51,14 @@ class _OnboardingBottomBarState extends State<OnboardingBottomBar> {
           width: double.infinity,
           padding: EdgeInsets.all(AppSpacing.buttonPadding),
           decoration: BoxDecoration(
-            color: darkGreen,
+            color: tokens.ink,
             borderRadius: BorderRadius.circular(AppRadius.pill.r),
+            boxShadow: tokens.cardShadow,
           ),
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // Centered CTA Text with clean, natural cross-fade + scale micro-animation
+              // Centered CTA Text with clean cross-fade + scale micro-animation
               Positioned.fill(
                 child: Center(
                   child: AnimatedSwitcher(
@@ -68,18 +69,18 @@ class _OnboardingBottomBarState extends State<OnboardingBottomBar> {
                       return FadeTransition(
                         opacity: animation,
                         child: ScaleTransition(
-                          scale: Tween<double>(begin: 0.92, end: 1.0).animate(animation),
+                          scale: Tween<double>(begin: 0.94, end: 1.0)
+                              .animate(animation),
                           child: child,
                         ),
                       );
                     },
                     child: Text(
-                      widget.isLastPage ? "Get started" : "Next",
-                      key: ValueKey<bool>(widget.isLastPage),
-                      style: (Theme.of(context).textTheme.labelLarge ?? AppTextStyles.button).copyWith(
-                        fontSize: AppTextStyles.title.fontSize,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.white,
+                      buttonLabel,
+                      key: ValueKey<String>(buttonLabel),
+                      style: AppUrbanist.saveButton(color: tokens.onInk).copyWith(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w700,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -87,26 +88,24 @@ class _OnboardingBottomBarState extends State<OnboardingBottomBar> {
                 ),
               ),
 
-              // Trailing circular badge:
-              // - On "Next": Arrow is STRAIGHT (→)
-              // - On "Get started": Arrow TILTS up-right (↗)
+              // Trailing circular icon badge with arrow_forward nudge on press
               Align(
                 alignment: Alignment.centerRight,
                 child: Container(
                   width: AppSpacing.badgeSize,
                   height: AppSpacing.badgeSize,
                   decoration: BoxDecoration(
-                    color: circleBg,
+                    color: tokens.onInk,
                     shape: BoxShape.circle,
                   ),
-                  child: AnimatedRotation(
-                    turns: widget.isLastPage ? -0.125 : 0.0,
-                    duration: AppDurations.medium,
-                    curve: AppCurves.emphasized,
+                  child: AnimatedSlide(
+                    offset: _isPressed ? const Offset(0.12, 0) : Offset.zero,
+                    duration: AppDurations.fast,
+                    curve: Curves.easeOut,
                     child: Icon(
                       Icons.arrow_forward_rounded,
-                      color: arrowColor,
-                      size: AppSpacing.md,
+                      color: tokens.ink,
+                      size: 20.sp,
                     ),
                   ),
                 ),

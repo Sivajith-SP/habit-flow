@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:lottie/lottie.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_flow_tokens.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 import '../onboarding_items.dart';
+import 'onboarding_habits_hero.dart';
+import 'onboarding_insights_hero.dart';
+import 'onboarding_welcome_hero.dart';
 
 class OnboardingPage extends StatelessWidget {
   final OnboardingItem item;
@@ -19,67 +20,172 @@ class OnboardingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final parallaxOffset = pageOffset * 30;
+    final tokens = context.flowTokens;
+    final focusFactor = (1.0 - pageOffset.abs().clamp(0.0, 1.0));
+    final textOpacity = (0.25 + 0.75 * focusFactor).clamp(0.0, 1.0);
+    final textSlideY = (1.0 - focusFactor) * 10.0;
 
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Graphic Illustration in upper center area
-          Expanded(
-            child: Center(
-              child: Transform.translate(
-                offset: Offset(parallaxOffset, 0),
-                child: SizedBox(
-                  height: 280.h,
-                  child: Lottie.asset(
-                    item.animation,
-                    fit: BoxFit.contain,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final content = Padding(
+          padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: item.slideType == OnboardingSlideType.welcome
+              ? _buildWelcomeLayout(tokens, textOpacity, textSlideY)
+              : _buildFeatureLayout(tokens, textOpacity, textSlideY),
+        );
+
+        if (constraints.maxHeight < 420) {
+          return SingleChildScrollView(
+            child: SizedBox(
+              height: 420,
+              child: content,
+            ),
+          );
+        }
+        return content;
+      },
+    );
+  }
+
+  Widget _buildWelcomeLayout(
+    HabitFlowTokens tokens,
+    double textOpacity,
+    double textSlideY,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Center(
+            child: OnboardingWelcomeHero(pageOffset: pageOffset),
+          ),
+        ),
+        SizedBox(height: AppSpacing.sm),
+        Opacity(
+          opacity: textOpacity,
+          child: Transform.translate(
+            offset: Offset(0, textSlideY),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  item.title,
+                  textAlign: TextAlign.center,
+                  style: AppUrbanist.greeting(color: tokens.text).copyWith(
+                    fontSize: 30.sp,
+                    height: 1.12,
                   ),
                 ),
-              ),
+                SizedBox(height: AppSpacing.gap12),
+                Text(
+                  item.subtitle,
+                  textAlign: TextAlign.center,
+                  style: AppUrbanist.body(
+                    color: tokens.mutedText,
+                    fontSize: 15.sp,
+                  ).copyWith(height: 1.4),
+                ),
+              ],
             ),
           ),
+        ),
+        SizedBox(height: AppSpacing.xs),
+      ],
+    );
+  }
 
-          // Bottom Left Typography Stack matching reference design exactly
-          // 1. Small Uppercase Tagline
+  Widget _buildFeatureLayout(
+    HabitFlowTokens tokens,
+    double textOpacity,
+    double textSlideY,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Opacity(
+          opacity: textOpacity,
+          child: Transform.translate(
+            offset: Offset(0, textSlideY),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (item.badgeLabel != null) ...[
+                  _FeatureBadgePill(
+                    label: item.badgeLabel!,
+                    icon: item.badgeIcon,
+                  ),
+                  SizedBox(height: AppSpacing.gap12),
+                ],
+                Text(
+                  item.title,
+                  style: AppUrbanist.greeting(color: tokens.text).copyWith(
+                    fontSize: 30.sp,
+                    height: 1.12,
+                  ),
+                ),
+                SizedBox(height: AppSpacing.gap12),
+                Text(
+                  item.subtitle,
+                  style: AppUrbanist.body(
+                    color: tokens.mutedText,
+                    fontSize: 15.sp,
+                  ).copyWith(height: 1.4),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: AppSpacing.md),
+        Expanded(
+          child: item.slideType == OnboardingSlideType.insights
+              ? OnboardingInsightsHero(pageOffset: pageOffset)
+              : OnboardingHabitsHero(pageOffset: pageOffset),
+        ),
+      ],
+    );
+  }
+}
+
+class _FeatureBadgePill extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+
+  const _FeatureBadgePill({
+    required this.label,
+    this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.flowTokens;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 7.h),
+      decoration: BoxDecoration(
+        color: tokens.raised,
+        borderRadius: BorderRadius.circular(999),
+        border: isDark ? Border.all(color: tokens.border, width: 1) : null,
+        boxShadow: isDark ? null : tokens.cardShadow,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(
+              icon,
+              size: 15.r,
+              color: tokens.accent,
+            ),
+            SizedBox(width: 6.w),
+          ],
           Text(
-            "GROW SOMETHING",
-            style: (Theme.of(context).textTheme.bodySmall ?? AppTextStyles.caption).copyWith(
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.5,
-              color: AppColors.textSecondary,
+            label,
+            style: AppUrbanist.tileLabel(color: tokens.text).copyWith(
+              fontSize: 12.5.sp,
             ),
           ),
-
-          SizedBox(height: AppSpacing.gap10),
-
-          // 2. Main Title (Serif look with clean line height)
-          Text(
-            item.title,
-            style: (Theme.of(context).textTheme.displayLarge ?? AppTextStyles.heading1).copyWith(
-              fontSize: 32.sp,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'Serif',
-              height: 1.15,
-              color: AppColors.textPrimary,
-            ),
-          ),
-
-          SizedBox(height: AppSpacing.gap12),
-
-          // 3. Subtitle / Description
-          Text(
-            item.subtitle,
-            style: (Theme.of(context).textTheme.bodyMedium ?? AppTextStyles.bodySmall).copyWith(
-              fontSize: 15.sp,
-              height: 1.4,
-              color: AppColors.textSecondary,
-            ),
-          ),
-
         ],
       ),
     );
